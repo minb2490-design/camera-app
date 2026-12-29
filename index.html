@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#101216">
+<meta name="theme-color" content="#08090b">
 <title>검은 화면 촬영</title>
 <meta name="claude:search" content="촬영하면서 화면을 검게 바꿔 배터리를 아끼는 카메라 녹화 웹. 녹화 중에는 작은 빨간 점이 표시되고, 두 번 탭하면 화면이 돌아온다. 블랙 스크린 레코더.">
 <style>
@@ -23,12 +23,14 @@ button:disabled{opacity:.4}
 .row{display:flex;gap:8px}.row button{flex:1}
 #rec{background:var(--rec);border-color:var(--rec);color:#fff}
 #black{position:fixed;inset:0;background:#000;display:none;z-index:9;touch-action:none;user-select:none;-webkit-user-select:none}
-#dot{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;color:#7a1f1a;font-size:13px}
-#hint{position:absolute;bottom:40%;width:100%;text-align:center;color:#666;font-size:14px;transition:opacity 1s}
+#dot{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;color:#5c4846;font-size:13px}
+#hint{position:absolute;bottom:40%;width:100%;text-align:center;color:#484848;font-size:14px;transition:opacity 1s}
 html.blk,html.blk body{background:#000;color-scheme:dark;overflow:hidden}
 html.blk main{visibility:hidden}
 #black{top:-100px;bottom:-100px}
 #dot{position:fixed}
+:root[data-theme="dark"]{--bg:#08090b;--fg:#b9bdc4;--sub:#737985;--btn:#111318;--line:#20232b;--rec:#8a2a24}
+video{filter:brightness(.65)}
 </style>
 </head>
 <body>
@@ -103,7 +105,7 @@ function dark(){
 function light(){
   $("black").style.display="none";
   document.documentElement.classList.remove("blk");
-  document.querySelector("meta[name=theme-color]").content="#101216";
+  document.querySelector("meta[name=theme-color]").content="#08090b";
 }
 async function save(){
   try{
