@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101216">
+<title>검은 화면 촬영</title>
+<meta name="claude:search" content="촬영하면서 화면을 검게 바꿔 배터리를 아끼는 카메라 녹화 웹. 녹화 중에는 작은 빨간 점이 표시되고, 두 번 탭하면 화면이 돌아온다. 블랙 스크린 레코더.">
+<style>
+:root{--bg:#f3f4f6;--fg:#16181d;--sub:#5b6270;--btn:#fff;--line:#d5d8de;--rec:#d92d20;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101216;--fg:#eef0f3;--sub:#a2a9b6;--btn:#1b1e25;--line:#30343e}}
+:root[data-theme="dark"]{--bg:#101216;--fg:#eef0f3;--sub:#a2a9b6;--btn:#1b1e25;--line:#30343e}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,"Apple SD Gothic Neo",sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:22px;margin:0}
+p{margin:0;color:var(--sub);font-size:14px}
+video{width:100%;aspect-ratio:3/4;background:#000;border-radius:12px;object-fit:cover}
+button{font:inherit;font-weight:600;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--fg)}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px}.row button{flex:1}
+#rec{background:var(--rec);border-color:var(--rec);color:#fff}
+#black{position:fixed;inset:0;background:#000;display:none;z-index:9;touch-action:none;user-select:none;-webkit-user-select:none}
+#dot{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;color:#7a1f1a;font-size:13px}
+#hint{position:absolute;bottom:40%;width:100%;text-align:center;color:#666;font-size:14px;transition:opacity 1s}
+html.blk,html.blk body{background:#000;color-scheme:dark;overflow:hidden}
+html.blk main{visibility:hidden}
+#black{top:-100px;bottom:-100px}
+#dot{position:fixed}
+</style>
+</head>
+<body>
+<main>
+  <h1>검은 화면 촬영</h1>
+  <video id="view" autoplay muted playsinline></video>
+  <p id="msg" role="status">카메라를 켜 주세요.</p>
+  <div class="row">
+    <button id="on">카메라 켜기</button>
+    <button id="flip" disabled>전·후면 전환</button>
+  </div>
+  <button id="rec" disabled>녹화 시작</button>
+  <button id="dark" disabled>화면 검게</button>
+  <button id="save" hidden>영상 저장</button>
+  <p>전원 버튼을 누르거나 다른 앱으로 가면 녹화가 멈춥니다. 촬영 대상의 동의를 받고 사용하세요.</p>
+</main>
+<div id="black"><div id="dot"></div><div id="hint">두 번 탭하면 화면이 돌아옵니다</div></div>
+<script>
+const $=id=>document.getElementById(id);
+let stream,recorder,chunks=[],file,facing="environment",lock,timer,started,lastTap=0,downloads=null;
+if(window.claude&&window.claude.use) window.claude.use("downloads").then(d=>downloads=d).catch(()=>{});
+const say=t=>$("msg").textContent=t;
+const recording=()=>recorder&&recorder.state==="recording";
+
+async function camera(){
+  try{
+    stream&&stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}},audio:true});
+    $("view").srcObject=stream;
+    $("flip").disabled=$("rec").disabled=false;
+    say("준비됐습니다.");
+  }catch(e){
+    $("rec").disabled=true;
+    say("카메라를 열 수 없습니다. Safari에서 열고 카메라·마이크를 허용해 주세요.");
+  }
+}
+async function wake(){
+  try{lock=await navigator.wakeLock.request("screen")}
+  catch(e){say("자동 잠금 방지가 안 됩니다. 설정 > 디스플레이 및 밝기 > 자동 잠금을 '안 함'으로 바꿔 주세요.")}
+}
+function tick(){
+  const s=Math.floor((Date.now()-started)/1000);
+  $("dot").textContent="● 녹화 중 "+String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function start(){
+  if(!window.MediaRecorder){say("이 브라우저는 녹화를 지원하지 않습니다.");return}
+  if(file&&!confirm_){confirm_=true;say("저장하지 않은 영상이 지워집니다. 계속하려면 한 번 더 누르세요.");return}
+  confirm_=false;file=null;chunks=[];$("save").hidden=true;
+  const type=["video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(stream,type?{mimeType:type}:{});
+  recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  recorder.onstop=finish;
+  recorder.start(1000);
+  started=Date.now();tick();timer=setInterval(tick,1000);
+  $("rec").textContent="녹화 정지";$("dark").disabled=false;$("flip").disabled=$("on").disabled=true;
+  say("녹화 중입니다.");wake();
+}
+let confirm_=false;
+function finish(){
+  clearInterval(timer);lock&&lock.release().catch(()=>{});light();
+  const type=recorder.mimeType||"video/mp4";
+  file=new File(chunks,"video-"+Date.now()+(type.includes("webm")?".webm":".mp4"),{type});
+  $("rec").textContent="녹화 시작";$("dark").disabled=true;$("flip").disabled=$("on").disabled=false;
+  $("save").hidden=false;say("녹화가 끝났습니다. 영상을 저장하세요.");
+}
+function dark(){
+  document.documentElement.classList.add("blk");
+  document.querySelector("meta[name=theme-color]").content="#000000";
+  $("black").style.display="block";$("hint").style.opacity=1;
+  setTimeout(()=>$("hint").style.opacity=0,3000);
+}
+function light(){
+  $("black").style.display="none";
+  document.documentElement.classList.remove("blk");
+  document.querySelector("meta[name=theme-color]").content="#101216";
+}
+async function save(){
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});return}
+      catch(e){if(e.name==="AbortError")return}
+    }
+    if(downloads){await downloads.save({filename:file.name,data:file});return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();
+  }catch(e){say("저장하지 못했습니다. 다시 눌러 주세요.")}
+}
+$("on").onclick=camera;
+$("flip").onclick=()=>{facing=facing==="environment"?"user":"environment";camera()};
+$("rec").onclick=()=>recording()?recorder.stop():start();
+$("dark").onclick=dark;
+$("save").onclick=save;
+$("black").addEventListener("pointerup",()=>{const n=Date.now();if(n-lastTap<350)light();lastTap=n});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&recording())recorder.stop()});
+</script>
+</body>
+</html>
