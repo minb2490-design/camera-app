@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#101216">
 <title>검은 화면 촬영</title>
 <meta name="claude:search" content="촬영하면서 화면을 검게 바꿔 배터리를 아끼는 카메라 녹화 웹. 녹화 중에는 작은 빨간 점이 표시되고, 두 번 탭하면 화면이 돌아온다. 블랙 스크린 레코더.">
 <style>
@@ -24,6 +25,10 @@ button:disabled{opacity:.4}
 #black{position:fixed;inset:0;background:#000;display:none;z-index:9;touch-action:none;user-select:none;-webkit-user-select:none}
 #dot{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;color:#7a1f1a;font-size:13px}
 #hint{position:absolute;bottom:40%;width:100%;text-align:center;color:#666;font-size:14px;transition:opacity 1s}
+html.blk,html.blk body{background:#000;color-scheme:dark;overflow:hidden}
+html.blk main{visibility:hidden}
+#black{top:-100px;bottom:-100px}
+#dot{position:fixed}
 </style>
 </head>
 <body>
@@ -90,10 +95,16 @@ function finish(){
   $("save").hidden=false;say("녹화가 끝났습니다. 영상을 저장하세요.");
 }
 function dark(){
+  document.documentElement.classList.add("blk");
+  document.querySelector("meta[name=theme-color]").content="#000000";
   $("black").style.display="block";$("hint").style.opacity=1;
   setTimeout(()=>$("hint").style.opacity=0,3000);
 }
-function light(){$("black").style.display="none"}
+function light(){
+  $("black").style.display="none";
+  document.documentElement.classList.remove("blk");
+  document.querySelector("meta[name=theme-color]").content="#101216";
+}
 async function save(){
   try{
     if(navigator.canShare&&navigator.canShare({files:[file]})){
